@@ -38,12 +38,35 @@ function parseAbnf(abnf) {
         throw new Error(`Grammar has attribute errors`);
     }
 
-    // TODO: Throw on cyclic dependencies/rules
-    // console.log(api.displayAttributes());
-    // console.log(api.displayRuleDependencies('type'));
-    // console.log();
-    // console.log(api.displayAttributes('type'));
-    // console.log();
+    // There is no( way to access attributes, except by displaying them https://github.com/ldthomas/apg-js/issues/19)
+    const attributes = new Map(api.displayAttributes().split('\n').slice(4, -1).map(line => {
+        const [sequence, ruleIndex, thisAttributes, type, groupNumber, ruleName] = line.split(":")
+
+        const [left, nested, right, cyclic, finite, empty] = thisAttributes.split(' ').map(attribute => attribute === 't');
+
+        return [ruleName, {
+            sequence: Number(sequence),
+            ruleIndex: Number(ruleIndex),
+            left,
+            nested,
+            right,
+            cyclic,
+            finite,
+            empty,
+            type: type.trim(),
+            groupNumber: Number(groupNumber),
+        }]
+    }))
+
+    // console.log(api.displayRuleDependencies())
+
+    // Check for cyclic dependencies/rules
+    // TODO: Only throw if relevant to the goal rule
+    for (const [ruleName, {cyclic}] of attributes) {
+        if (cyclic) {
+            throw new Error(`Grammar has cyclic rule: ${ruleName}`);
+        }
+    }
 
     return api.toObject().rules;
 }
