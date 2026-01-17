@@ -336,9 +336,9 @@ function generateCodeFromPlan(plan) {
                     // Remove when optimization is added (https://github.com/DmitrySoshnikov/regexp-tree/pull/269)
                     if (op.min === 0 && op.max === 1) {
                         state.currentPart += '?';
+                    } else {
+                        state.currentPart += `{${op.min},${op.max === Infinity ? '' : op.max}}`;
                     }
-
-                    state.currentPart += `{${op.min},${op.max === Infinity ? '' : op.max}}`;
 
                     break;
 
