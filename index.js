@@ -38,7 +38,7 @@ function parseAbnf(abnf) {
         throw new Error(`Grammar has attribute errors`);
     }
 
-    // There is no( way to access attributes, except by displaying them https://github.com/ldthomas/apg-js/issues/19)
+    // There is no way to access attributes, except by displaying them (https://github.com/ldthomas/apg-js/issues/19)
     const attributes = new Map(api.displayAttributes().split('\n').slice(4, -1).map(line => {
         const [sequence, ruleIndex, thisAttributes, type, groupNumber, ruleName] = line.split(":")
 
