@@ -1,6 +1,5 @@
 // https://github.com/ldthomas/apg-js/blob/d8767b81609bd8357365b8238f63123376fe9f0f/src/apg/apg.js
 // https://github.com/ldthomas/apg-js/blob/d8767b81609bd8357365b8238f63123376fe9f0f/src/apg-api/parser.js
-import {readFile} from 'node:fs/promises';
 import apg from 'apg-js';
 import regexpTree from 'regexp-tree';
 import {generate as generateJS} from '@babel/generator';
@@ -508,15 +507,5 @@ export function generateCodeFromPlan(plan) {
 }
 
 
-// const src = await readFile('sample.abnf', 'utf8');
-//
-// const parsed = parseAbnf(src);
-//
-// const goal = 'addr-spec';
-// const plan = planGoal(parsed, goal);
-//
-// const regex = generateRegexFromPlan(plan, goal);
 
-// console.log(regex)
 
-// console.log(generateCodeFromPlan(plan))
