@@ -7,7 +7,7 @@ import {generate as generateJS} from '@babel/generator';
 
 const ApiCtor = apg.apgApi;
 
-function parseAbnf(abnf) {
+export function parseAbnf(abnf) {
     const isStrict = false;
 
     const api = new ApiCtor(abnf);
@@ -80,7 +80,7 @@ function toRegexString(code) {
 
 const optimizeRegex = string => regexpTree.optimize(new RegExp(string)).getSource();
 
-function planGoal(rules, goal) {
+export function planGoal(rules, goal) {
     const rule_index = rules.findIndex(({name}) => name === goal)
 
     if (rule_index === -1) {
@@ -172,7 +172,7 @@ function planGoal(rules, goal) {
     return ruleMap;
 }
 
-function generateRegexFromPlan(plan, goal) {
+export function generateRegexFromPlan(plan, goal) {
     const encaseGroup = inside => `(?:${inside})`;
 
     const ruleCache = new Map();
@@ -274,7 +274,7 @@ function optimizeRegexParts(parts) {
 
 // TODO: Add optimization
 // Assumes goal variable is the last one
-function generateCodeFromPlan(plan) {
+export function generateCodeFromPlan(plan) {
     const body = [];
 
     // TODO: Check for duplicates, and strictly validate name (https://stackoverflow.com/a/9337047/8384910)
@@ -507,109 +507,6 @@ function generateCodeFromPlan(plan) {
     }).code
 }
 
-function generateGoal(rules, goal) {
-    const rule_index = rules.findIndex(({name}) => name === goal)
-
-    if (rule_index === -1) {
-        throw new Error(`Goal rule not found: ${goal}`);
-    }
-
-    const ruleCache = new Map();
-
-    const generateRuleAtIndex = rule_index => {
-        const {name} = rules[rule_index]
-
-        if (ruleCache.has(name)) {
-            return ruleCache.get(name);
-        }
-
-        const rule = generateOpAtRule(rule_index, 0);
-
-        ruleCache.set(name, rule);
-
-        return rule;
-    };
-
-    function generateOpAtRule(rule_index, op_index) {
-        const rule = rules[rule_index];
-        const op = rule.opcodes[op_index];
-
-        const generateOp = op_index => generateOpAtRule(rule_index, op_index);
-
-        const encaseGroup = inside => `(?:${inside})`;
-
-        // function generateInside() {
-        switch (op.type) {
-            // Alternation
-            case ids.ALT:
-                return encaseGroup(optimizeRegex(op.child.map(child_index => generateOp(child_index)).join("|")));
-
-            // Concatenation
-            case ids.CAT:
-                return encaseGroup(optimizeRegex(op.child.map(child_index => generateOp(child_index)).join("")));
-
-            // Repetition
-            case ids.REP:
-                const inside = generateOp(op_index + 1);
-
-                // Compile-time optimizations
-                // https://github.com/DmitrySoshnikov/regexp-tree/pull/269
-                if (op.min === 0 && op.max === 1) {
-                    return `${inside}?`;
-                }
-
-                return optimizeRegex(`${inside}{${op.min},${op.max === Infinity ? '' : op.max}}`);
-
-            // Rule Name Reference
-            case ids.RNM:
-                // generateRuleAtIndex(op.index)
-                // return `\${${rules[op.index].name}}`
-                return encaseGroup(optimizeRegex(generateRuleAtIndex(op.index)));
-
-            // Terminal Range
-            case ids.TRG:
-                const min = toRegexString(op.min);
-                const max = toRegexString(op.max);
-
-                return optimizeRegex(`[${min}-${max}]`)
-
-            // Terminal Binary String, Case-Sensitive
-            case ids.TBS:
-                return optimizeRegex(op.string.map(char => toRegexString(char)).join(""));
-
-            // Terminal Literal String, Case-Insensitive
-            case ids.TLS:
-                return optimizeRegex(op.string.map(char => {
-                    // Is letter in the alphabet?
-                    if (char >= 65 && char <= 90) {
-                        let uppercase, lowercase;
-
-                        // If uppercase, get lowercase
-                        if (char >= 65 && char <= 90) {
-                            uppercase = String.fromCharCode(char);
-                            lowercase = String.fromCharCode(char + 32);
-                        } else {
-                            // If lowercase, get uppercase
-                            lowercase = String.fromCharCode(char);
-                            uppercase = String.fromCharCode(char - 32);
-                        }
-
-                        return `[${lowercase}${uppercase}]`;
-                    }
-
-                    return toRegexString(char);
-                }).join(""));
-        }
-
-        throw new Error(`Unsupported opcode type: ${op.type} at rule "${rule.name}"`);
-    }
-
-    const result = generateRuleAtIndex(rule_index)
-
-    // console.log(ruleCache)
-
-    return result;
-}
 
 // const src = await readFile('sample.abnf', 'utf8');
 //
