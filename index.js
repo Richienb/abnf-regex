@@ -262,6 +262,16 @@ function generateRegexFromPlan(plan, goal) {
     return generateRule(goal);
 }
 
+function optimizeRegexParts(parts) {
+    const placeholder = '(?:__ABNF_REGEX_PLACEHOLDER__)';
+
+    const joined = parts.join(placeholder);
+
+    const optimized = optimizeRegex(joined);
+
+    return optimized.split(placeholder);
+}
+
 // TODO: Add optimization
 // Assumes goal variable is the last one
 function generateCodeFromPlan(plan) {
@@ -414,6 +424,8 @@ function generateCodeFromPlan(plan) {
         if (state.currentPart.length > 0) {
             state.parts.push(state.currentPart);
         }
+
+        state.parts = optimizeRegexParts(state.parts);
 
         const content = {
             type: 'VariableDeclaration',
